@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BLOODY CHAOS | حرب الأبطال 3D FPS</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Teko:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="login-screen" class="fixed inset-0 z-[70] flex items-center justify-center p-4" style="background:radial-gradient(ellipse at 50% 30%,#3b1a74,#0e0a14 70%)">
+        <div class="w-full max-w-sm text-center">
+            <div class="text-5xl sm:text-6xl font-black italic font-['Inter'] leading-none" style="transform:skew(-6deg)">BLOODY<span class="block text-red-500" style="text-shadow:0 0 30px #e0283f66">CHAOS</span></div>
+            <p class="text-slate-300 text-sm mt-3 mb-5">سجّل دخولك عشان تبدأ</p>
+            <input id="login-name" maxlength="14" autocomplete="off" placeholder="اسم اللاعب" class="w-full bg-slate-900/90 border-2 border-purple-400/50 rounded-xl px-4 py-3 text-center text-lg font-black text-white outline-none focus:border-amber-400">
+            <button id="login-btn" class="w-full mt-3 py-3 rounded-xl font-black text-lg bg-gradient-to-b from-amber-300 to-orange-500 text-slate-950">دخول</button>
+            <button id="guest-btn" class="w-full mt-2 py-2.5 rounded-xl font-bold bg-slate-800 text-white text-sm">دخول كضيف</button>
+            <p class="text-[11px] text-slate-500 mt-4">الحساب محفوظ على جهازك فقط (بدون سيرفر أو كلمة سر).</p>
+        </div>
+    </div>
+    <canvas id="game-canvas"></canvas>
+    <div id="screen-flash"></div>
+
+    <div id="sniper-scope" class="hidden">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[56vmin] h-[56vmin] rounded-full border-2 border-cyan-400/70 shadow-[0_0_40px_rgba(56,189,248,0.4)]"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]"></div>
+    </div>
+
+    <!-- LOBBY UI -->
+    <div id="lobby-screen" class="fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 pointer-events-auto">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/95 text-slate-900 rounded-2xl px-3.5 py-2 flex items-center gap-3 shadow-xl">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white font-black text-lg">P</div>
+                    <div>
+                        <div id="lobby-player-name" class="font-black text-sm leading-tight font-['Inter']">PLAYER</div>
+                        <div id="lobby-lvl" class="text-[11px] font-bold text-slate-500 font-['Inter']">NOT RANKED</div>
+                        <div class="w-24 h-1.5 bg-slate-200 rounded-full mt-0.5 overflow-hidden">
+                            <div id="lobby-bar" class="h-full bg-purple-600 rounded-full" style="width:5%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-700 px-3.5 py-1.5 rounded-2xl border-2 border-yellow-200 shadow-lg text-center hidden sm:block">
+                    <div class="text-[9px] font-black text-amber-950 font-['Inter'] leading-none">RANK</div>
+                    <div class="text-2xl font-black text-white font-['Inter'] leading-none drop-shadow" id="lobby-rank-letter">0</div>
+                    <div class="text-[8px] font-bold text-amber-950 font-['Inter']">SEASON 01</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="hidden md:flex items-center bg-white/92 text-slate-800 rounded-full px-3.5 py-2 shadow-lg gap-2 cursor-pointer" id="lobby-chat-trigger">
+                    <span class="font-black text-xs text-indigo-900 font-['Inter']">💬 CHAT</span>
+                    <span class="text-xs text-slate-500 font-['Inter']">Press T to chat...</span>
+                </div>
+                <button id="lobby-settings-btn" class="w-10 h-10 rounded-full bg-white/95 text-indigo-900 font-bold shadow-lg flex items-center justify-center hover:scale-105 transition" title="Settings">⚙️</button>
+                <button id="lobby-friends-btn" class="w-10 h-10 rounded-full bg-white/95 text-indigo-900 font-bold shadow-lg flex items-center justify-center hover:scale-105 transition" title="Friends">👥</button>
+                <button id="lobby-mute-btn" class="w-10 h-10 rounded-full bg-white/95 text-indigo-900 font-bold shadow-lg flex items-center justify-center hover:scale-105 transition" title="Mute">
+                    <span id="lobby-mute-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 flex items-center justify-between gap-4 my-2 relative">
+            <div class="flex flex-col gap-2.5 w-52 sm:w-60 pointer-events-auto z-10">
+                <div class="mb-2" dir="ltr">
+                    <div class="bloody-title text-5xl sm:text-6xl font-black text-white italic tracking-wider">BLOODY</div>
+                    <div class="bloody-title text-5xl sm:text-6xl font-black bg-gradient-to-r from-purple-400 via-pink-400 to-rose-500 bg-clip-text text-transparent italic -mt-2">CHAOS</div>
+                    <div class="text-xs font-black tracking-[0.28em] text-purple-200 mt-1 font-['Inter']">── FFA EDITION ──</div>
+                </div>
+
+                <button id="nav-lobby" class="lobby-btn rounded-xl px-4 py-2.5 flex items-center gap-3 text-sm">
+                    <span>🏠</span> <span>LOBBY / اللوبي</span>
+                </button>
+                <button id="nav-gamemode" class="lobby-btn active-gold rounded-xl px-4 py-2.5 flex items-center justify-between text-sm">
+                    <span class="flex items-center gap-2"><span>🎮</span> <span id="mode-label">FREE FOR ALL</span></span>
+                    <span class="text-[10px] opacity-80">⇄</span>
+                </button>
+                <button id="nav-chars" class="lobby-btn rounded-xl px-4 py-2.5 flex items-center justify-between text-sm border-2 border-purple-400/70">
+                    <span class="flex items-center gap-2"><span>🎭</span> <span>CHARACTERS (9)</span></span>
+                    <span class="text-xs text-purple-700 font-black">▼</span>
+                </button>
+                <button id="nav-shop" class="lobby-btn rounded-xl px-4 py-2.5 flex items-center gap-3 text-sm">
+                    <span>🛍️</span> <span>SHOP / المتجر</span>
+                </button>
+                <button id="nav-events" class="lobby-btn rounded-xl px-4 py-2.5 flex items-center gap-3 text-sm">
+                    <span>📅</span> <span>EVENTS / المهام</span>
+                </button>
+            </div>
+
+            <div class="hidden lg:flex absolute inset-x-0 top-6 justify-center items-start gap-28 pointer-events-none" dir="ltr">
+                <div class="mt-16 text-center">
+                    <div class="bg-slate-900/85 border border-emerald-400/60 px-3 py-1 rounded-xl shadow-lg">
+                        <div class="font-black text-sm text-white font-['Inter']">Yousuf</div>
+                        <div class="text-[10px] font-bold text-emerald-400 font-['Inter']">LVL 12</div>
+                    </div>
+                </div>
+                <div class="text-center -mt-2">
+                    <div class="text-2xl leading-none mb-0.5">👑</div>
+                    <div class="bg-slate-900/90 border-2 border-purple-400 px-4 py-1.5 rounded-xl shadow-xl">
+                        <div class="font-black text-base text-white font-['Inter']" id="lobby-center-name">QaisTechno</div>
+                        <div class="text-[10px] font-black text-amber-400 font-['Inter']" id="lobby-center-badge">OWNER • LVL 20</div>
+                    </div>
+                </div>
+                <div class="mt-12 text-center pointer-events-auto">
+                    <button id="invite-friend-btn" class="group flex flex-col items-center gap-2 cursor-pointer">
+                        <div class="bg-slate-900/80 border border-white/20 px-3 py-1 rounded-xl">
+                            <div class="text-[10px] font-bold text-slate-400 font-['Inter']" id="right-slot-sub">EMPTY</div>
+                            <div class="text-xs font-black text-white font-['Inter']" id="right-slot-name">Invite a friend</div>
+                        </div>
+                        <div class="w-16 h-16 rounded-full border-2 border-dashed border-purple-300/80 bg-purple-500/20 flex items-center justify-center text-3xl text-white font-black group-hover:scale-110 transition shadow-lg">
+                            +
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-3 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <button id="bottom-settings-btn" class="lobby-btn rounded-xl px-3.5 py-2 text-xs flex items-center gap-1.5">⚙️ SETTINGS</button>
+                <button id="bottom-friends-btn" class="lobby-btn rounded-xl px-3.5 py-2 text-xs flex items-center gap-1.5">👥 FRIENDS</button>
+                <button id="bottom-help-btn" class="lobby-btn rounded-xl px-3.5 py-2 text-xs flex items-center gap-1.5">❓ HELP</button>
+                <span class="text-[11px] text-purple-200/80 font-bold font-['Inter'] ml-2 hidden sm:inline">v0.3.0 LUX-LITE • <span id="lobby-gfx-badge" class="text-emerald-300">LOW-END PC</span></span>
+            </div>
+
+            <div class="flex flex-col items-end">
+                <button id="start-btn" class="start-btn-gold rounded-2xl px-10 sm:px-14 py-3.5 sm:py-4 flex items-center gap-3 text-white font-black text-2xl sm:text-3xl font-['Inter'] italic tracking-wider" dir="ltr">
+                    <span>▶</span> <span>START »</span>
+                </button>
+                <div class="text-[10px] font-bold text-purple-200 mt-1 font-['Inter']" dir="ltr">PRESS <kbd class="bg-white/20 px-1.5 py-0.5 rounded">ENTER</kbd> TO START</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARACTER SELECT DRAWER -->
+    <div id="char-drawer" class="hidden fixed inset-0 z-40 flex" style="background:linear-gradient(90deg,rgba(2,6,23,.96) 0%,rgba(2,6,23,.88) 45%,rgba(2,6,23,.15) 100%)">
+        <div class="h-full w-full max-w-xl overflow-y-auto p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-3"><h2 class="text-2xl font-black text-white">الشخصيات <span class="text-sm text-purple-300 font-['Inter']">CHARACTERS</span></h2><button id="close-char-drawer" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 font-black">✕</button></div>
+            <div id="char-grid" class="grid grid-cols-3 gap-2 mb-4"></div>
+            <div id="char-detail" class="glass rounded-2xl p-4"></div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 flex items-center justify-center p-4">
+        <div class="glass rounded-3xl p-6 max-w-md w-full border border-white/20">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-black">⚙️ الإعدادات / SETTINGS</h2>
+                <button id="close-settings" class="w-8 h-8 rounded-lg bg-slate-800 font-black">✕</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <div class="text-sm font-bold mb-2">جودة الرسومات (لأجهزة Intel i5 / الضعيفة)</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-gfx="low" class="gfx-btn py-2.5 rounded-xl font-black text-xs bg-emerald-500 text-slate-950">LOW (60 FPS)</button>
+                        <button data-gfx="med" class="gfx-btn py-2.5 rounded-xl font-black text-xs bg-slate-800 text-white">MEDIUM</button>
+                        <button data-gfx="high" class="gfx-btn py-2.5 rounded-xl font-black text-xs bg-slate-800 text-white">HIGH</button>
+                    </div>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3 text-xs text-slate-300 space-y-1">
+                    <div><strong class="text-white">WASD</strong> الحركة • <strong class="text-white">Space</strong> قفز • <strong class="text-white">Shift</strong> ركض</div>
+                    <div><strong class="text-white">LMB</strong> إطلاق • <strong class="text-cyan-300">RMB (استمرار)</strong> سكوب / تصويب</div>
+                    <div><strong class="text-white">1 / F</strong> سلاح قريب • <strong class="text-white">Q / E / R</strong> مهارات • <strong class="text-white">T</strong> دردشة</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO MODAL -->
+    <div id="info-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 flex items-center justify-center p-4">
+        <div class="glass rounded-3xl p-6 max-w-md w-full border border-purple-400/40 text-center">
+            <h2 id="info-title" class="text-2xl font-black text-amber-400 mb-2">SHOP</h2>
+            <p id="info-body" class="text-sm text-slate-200 mb-5"></p>
+            <button id="close-info" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-black">إغلاق / CLOSE</button>
+        </div>
+    </div>
+
+    <!-- CHAT POPUP -->
+    <div id="chat-box" class="hidden fixed bottom-24 left-4 z-40 glass rounded-2xl p-3 w-72 sm:w-80 border border-purple-400/40">
+        <div id="chat-messages" class="h-28 overflow-y-auto text-xs space-y-1 mb-2 pr-1">
+            <div class="text-purple-300"><strong>[System]</strong> وضع الكل ضد الكل (FFA) مفعّل! كل بطل يقاتل وحده.</div>
+        </div>
+        <div class="flex gap-1.5">
+            <input id="chat-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-slate-900/90 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-purple-400">
+            <button id="chat-send" class="px-3 py-1.5 rounded-lg bg-purple-600 text-xs font-bold">إرسال</button>
+        </div>
+    </div>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hidden fixed inset-0 pointer-events-none z-20 p-4 flex flex-col justify-between">
+        <div id="bc-bounty" class="absolute top-3 left-1/2 -translate-x-1/2 glass rounded-xl px-4 py-2 w-72 text-center border-2" style="border-color:#ef4444"><div id="bc-bounty-txt" class="text-sm font-black text-white"></div><div class="h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div id="bc-bounty-bar" class="h-full bg-amber-400" style="width:0"></div></div></div>
+        <div id="bc-hs" class="hidden absolute left-1/2 top-[57%] -translate-x-1/2 text-xl font-black italic text-red-400 font-['Inter']" style="text-shadow:0 2px 8px #000">🎯 HEADSHOT</div>
+        <div id="bc-banner" class="hidden absolute left-0 right-0 top-[22%] text-center text-5xl sm:text-7xl font-black italic font-['Inter']" style="text-shadow:0 4px 18px #000"></div>
+        <div id="bc-death" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-red-950/60"><div id="bc-dn" class="text-7xl font-black text-red-400 font-['Inter']">3</div><div class="text-lg font-bold">أنت ميت — ريسبون بعد لحظة</div><div class="text-sm text-slate-300 font-['Inter']">Killed by <span id="bc-killer"></span></div></div>
+        <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-col gap-2">
+                <div class="glass rounded-2xl px-4 py-2 flex items-center gap-4">
+                    <div class="text-center">
+                        <div class="text-[10px] text-slate-400 font-bold">ALIVE</div>
+                        <div class="text-2xl font-black text-amber-400 font-['Inter']" id="hud-alive">9</div>
+                    </div>
+                    <div class="w-px h-7 bg-white/15"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] text-slate-400 font-bold">KILLS</div>
+                        <div class="text-2xl font-black text-rose-400 font-['Inter']" id="hud-kills">0</div>
+                    </div>
+                    <div class="w-px h-7 bg-white/15"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] text-slate-400 font-bold">FPS</div>
+                        <div class="text-xl font-black text-emerald-400 font-['Inter']" id="hud-fps">60</div>
+                    </div>
+                </div>
+                <div class="glass rounded-xl px-3 py-1 flex items-center gap-2 w-fit">
+                    <span class="w-2.5 h-2.5 rounded-full" id="hud-poi-dot" style="background:#22c55e;"></span>
+                    <span class="text-sm font-bold text-white" id="hud-poi-name">شجرة الأصل</span>
+                    <span class="text-xs text-slate-400 font-['Inter']" id="hud-poi-en">Origin Tree</span>
+                </div>
+            </div>
+
+            <div id="kill-feed" class="hidden md:flex flex-col items-center gap-1 max-w-md"></div>
+
+            <div class="flex flex-col items-end gap-2">
+                <div class="glass rounded-2xl p-1">
+                    <canvas id="minimap-canvas" width="144" height="144" class="rounded-xl block bg-sky-950/90"></canvas>
+                </div>
+                <div class="glass rounded-xl px-3 py-2 w-[170px] text-xs" dir="ltr">
+                    <div id="hud-rank" class="font-black text-sm font-['Inter']"></div>
+                    <div id="hud-title" class="text-[10px] text-slate-400 italic"></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden"><div id="hud-rank-bar" class="h-full bg-purple-500" style="width:0"></div></div>
+                    <div class="mt-1 font-['Inter'] text-amber-300">🪙 <span id="hud-coins">0</span> &nbsp;🔥 <span id="hud-streak">0</span> &nbsp;🎯 <span id="hud-hs">0</span></div>
+                    <div id="hud-lb" class="mt-1.5 text-[11px] font-['Inter'] space-y-0.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="glass rounded-2xl p-3 w-64">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-black text-sm" id="hud-hero-name">QAIS TECHNO</span>
+                    <span class="font-black text-sm font-['Inter'] text-emerald-400"><span id="hud-hp">130</span>/<span id="hud-max-hp">130</span></span>
+                </div>
+                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                    <div id="hud-hp-bar" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-green-500" style="width:100%;"></div>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 text-[11px] text-slate-300">
+                    <span id="hud-status-effect" class="font-bold text-cyan-300"></span>
+                    <span>الذخيرة: <strong class="font-['Inter'] text-white" id="hud-ammo">12</strong></span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mx-auto" id="hud-skills"></div>
+        </div>
+    </div>
+
+    <div id="crosshair" class="hidden">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2" fill="white"/>
+            <line x1="12" y1="2" x2="12" y2="6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <line x1="12" y1="18" x2="12" y2="22" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <line x1="2" y1="12" x2="6" y2="12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <line x1="18" y1="12" x2="22" y2="12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+    </div>
+    <svg id="hit-marker" class="hit-marker" viewBox="0 0 28 28" fill="none">
+        <line x1="5" y1="5" x2="10" y2="10" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="23" y1="5" x2="18" y2="10" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="5" y1="23" x2="10" y2="18" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="23" y1="23" x2="18" y2="18" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+
+    <div id="pause-overlay" class="hidden fixed inset-0 z-40 bg-slate-950/70 flex items-center justify-center p-4">
+        <div class="glass rounded-3xl p-7 max-w-sm w-full text-center border border-white/20">
+            <h2 class="text-3xl font-black mb-1">إيقاف مؤقت</h2>
+            <p class="text-slate-300 font-['Inter'] text-xs mb-5">PAUSED</p>
+            <div class="flex flex-col gap-2.5">
+                <button id="resume-btn" class="w-full py-3 rounded-xl font-black bg-emerald-500 text-slate-950">متابعة / RESUME</button>
+                <button id="pause-lobby-btn" class="w-full py-3 rounded-xl font-bold bg-slate-800 text-white">العودة للوبي / LOBBY</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="end-screen" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4">
+        <div class="glass rounded-3xl p-7 max-w-sm w-full text-center border border-white/20">
+            <div id="end-icon" class="text-5xl mb-2">🏆</div>
+            <h2 id="end-title" class="text-3xl font-black text-amber-400">نصر أسطوري!</h2>
+            <p id="end-subtitle" class="text-slate-300 font-['Inter'] text-xs mb-4">VICTORY ROYALE</p>
+            <div class="grid grid-cols-2 gap-2 mb-5">
+                <div class="bg-slate-900/80 rounded-xl p-2.5">
+                    <div class="text-[10px] text-slate-400">KILLS</div>
+                    <div id="end-kills" class="text-2xl font-black text-rose-400 font-['Inter']">0</div>
+                </div>
+                <div class="bg-slate-900/80 rounded-xl p-2.5">
+                    <div class="text-[10px] text-slate-400">HERO</div>
+                    <div id="end-hero" class="text-sm font-black text-white mt-1">QAIS</div>
+                </div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <button id="play-again-btn" class="w-full py-3 rounded-xl font-black bg-gradient-to-l from-amber-400 to-orange-500 text-slate-950">العب مجدداً / PLAY AGAIN</button>
+                <button id="end-lobby-btn" class="w-full py-3 rounded-xl font-bold bg-slate-800 text-white">اللوبي / LOBBY</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="online.js"></script>
+<script src="upgrade.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="extra.js"></script>
+</body>
+</html>

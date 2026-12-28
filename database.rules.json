@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "users": { "$uid": { ".read": "auth.uid === $uid", ".write": "auth.uid === $uid" } },
+    "names": { "$key": { ".read": "auth != null", ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid" } }
+  }
+}
